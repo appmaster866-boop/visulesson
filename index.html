@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>VisuLesson — 3D Kimyo, Geometriya va Chizmachilik Laboratoriyasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      height: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: #071120;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .safe-header {
+      padding-top: calc(0.6rem + var(--safe-top));
+      padding-left: calc(0.75rem + var(--safe-left));
+      padding-right: calc(0.75rem + var(--safe-right));
+    }
+
+    .safe-main {
+      padding-left: calc(0.75rem + var(--safe-left));
+      padding-right: calc(0.75rem + var(--safe-right));
+      padding-bottom: calc(0.75rem + var(--safe-bottom));
+    }
+
+    #viewport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    #viewport-canvas.grabbing {
+      cursor: grabbing;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .thin-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.25);
+      border-radius: 999px;
+    }
+
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 999px;
+    }
+
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+  </style>
+</head>
+<body class="bg-[#071120] text-slate-100 min-h-dvh flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- TOP HEADER BAR -->
+  <header class="safe-header bg-slate-900/95 backdrop-blur border-b border-slate-800 shrink-0 z-30">
+    <div class="max-w-[1680px] mx-auto pb-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 via-teal-400 to-emerald-500 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-cyan-500/20 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-black tracking-tight text-white">VisuLesson</h1>
+            <span id="uiBadgeFast" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              60/120 FPS • 3D Studio
+            </span>
+          </div>
+          <p id="uiSubtitle" class="text-[11px] text-slate-400 truncate">
+            Kimyo, Geometriya, Chizmachilik • <span class="text-slate-200 font-semibold">Bunyodbek Safarboyev</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Subject Filter Tabs + Language Switcher (UZ / RU / EN) + GitHub Pages Modal -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800" role="tablist" aria-label="Fan tanlash">
+          <button type="button" id="tab-all" onclick="setSubjectFilter('all')" class="subj-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 transition whitespace-nowrap">
+            Barchasi
+          </button>
+          <button type="button" id="tab-kimyo" onclick="setSubjectFilter('kimyo')" class="subj-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition whitespace-nowrap">
+            Kimyo
+          </button>
+          <button type="button" id="tab-geometriya" onclick="setSubjectFilter('geometriya')" class="subj-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition whitespace-nowrap">
+            Geometriya
+          </button>
+          <button type="button" id="tab-chizmachilik" onclick="setSubjectFilter('chizmachilik')" class="subj-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition whitespace-nowrap">
+            Chizmachilik
+          </button>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800" aria-label="Tilni tanlash">
+          <button type="button" id="lang-uz" onclick="setLanguage('uz')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-500 text-slate-950 transition">
+            UZ
+          </button>
+          <button type="button" id="lang-ru" onclick="setLanguage('ru')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition">
+            RU
+          </button>
+          <button type="button" id="lang-en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition">
+            EN
+          </button>
+        </div>
+
+        <button type="button" id="btnOpenGithub" onclick="openGithubModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-extrabold transition whitespace-nowrap">
+          GitHub Pages
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="safe-main flex-1 max-w-[1680px] w-full mx-auto pt-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5 min-h-0">
+
+    <!-- LEFT COLUMN: TOPICS & EQUIPMENT CATALOG (3 cols) -->
+    <section class="lg:col-span-3 bg-slate-900/90 rounded-2xl border border-slate-800 flex flex-col max-h-[350px] lg:max-h-none lg:h-[calc(100dvh-96px)] overflow-hidden">
+      <div class="p-3 border-b border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="uiTopicsHeading" class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">Mavzular</span>
+          <span id="topicCountBadge" class="text-[11px] font-bold text-slate-400">18</span>
+        </div>
+        <input id="topicSearchInput" type="text" oninput="renderTopicList()"
+          class="w-full rounded-xl bg-slate-950 border border-slate-700/90 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+      </div>
+
+      <div id="topicList" class="flex-1 overflow-y-auto thin-scroll p-2 space-y-1.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Topic Equipment Quick Manager -->
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 space-y-2">
+        <div class="flex items-center justify-between">
+          <span id="uiEquipHeading" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">Mavzu jihozlari</span>
+          <button type="button" id="btnResetTools" onclick="resetTopicTools()" class="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 underline">
+            Tiklash
+          </button>
+        </div>
+        <div id="activeToolChips" class="flex flex-wrap gap-1 max-h-16 overflow-y-auto thin-scroll">
+          <!-- Active chips -->
+        </div>
+        <div class="flex items-center gap-1.5">
+          <select id="addToolSelect" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            <!-- Populated with all 36 tools -->
+          </select>
+          <button type="button" id="btnAddTool" onclick="addSelectedToolFromDropdown()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition shrink-0">
+            + Qo‘shish
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: 3D VIEWPORT + EXPLICIT COLOR & CAMERA CONTROLS (6 cols) -->
+    <section class="lg:col-span-6 flex flex-col gap-3 lg:h-[calc(100dvh-96px)] min-h-[470px]">
+
+      <!-- Active Topic Strip -->
+      <div class="bg-slate-900/90 rounded-2xl border border-slate-800 px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="activeTopicBadge" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+              CHEM-01
+            </span>
+            <span id="activeTopicMeta" class="text-[11px] font-bold text-emerald-400">
+              KIMYO • 8-SINF
+            </span>
+          </div>
+          <h2 id="activeTopicTitle" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">
+            ...
+          </h2>
+          <p id="activeTopicDesc" class="text-[11px] text-slate-400 truncate mt-0.5">
+            ...
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnResetCam" onclick="resetCamera()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition">
+            Kamera
+          </button>
+          <button type="button" id="btnAutoSpin" onclick="toggleSpin()" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-xs font-bold text-cyan-300 border border-cyan-400/30 transition">
+            360°: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- Explicit Color / Material Control Bar (Form-controlled only; no accidental canvas drag-to-paint) -->
+      <div class="bg-slate-900/95 rounded-2xl border border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <label id="lblTargetPart" for="selectPaintTarget" class="text-xs font-bold text-slate-300">Qism:</label>
+          <select id="selectPaintTarget" class="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-1 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            <!-- Populated dynamically per subject -->
+          </select>
+
+          <input id="customColorPicker" type="color" value="#06b6d4" onchange="onColorPickerChange(this.value)" title="Rang tanlash"
+            class="w-7 h-7 rounded-lg bg-slate-950 border border-slate-700 cursor-pointer p-0.5" />
+
+          <div class="flex items-center gap-1" id="paintPalette" aria-label="Rang namunalari">
+            <button type="button" onclick="selectPaintColor('#ef4444', this)" class="swatch-btn w-5 h-5 rounded-full bg-red-500 hover:scale-110 transition" data-color="#ef4444" title="Qizil"></button>
+            <button type="button" onclick="selectPaintColor('#f59e0b', this)" class="swatch-btn w-5 h-5 rounded-full bg-amber-500 hover:scale-110 transition" data-color="#f59e0b" title="Sariq"></button>
+            <button type="button" onclick="selectPaintColor('#10b981', this)" class="swatch-btn w-5 h-5 rounded-full bg-emerald-500 hover:scale-110 transition" data-color="#10b981" title="Yashil"></button>
+            <button type="button" onclick="selectPaintColor('#06b6d4', this)" class="swatch-btn w-5 h-5 rounded-full bg-cyan-500 ring-2 ring-white scale-110 transition" data-color="#06b6d4" title="Moviy"></button>
+            <button type="button" onclick="selectPaintColor('#8b5cf6', this)" class="swatch-btn w-5 h-5 rounded-full bg-violet-500 hover:scale-110 transition" data-color="#8b5cf6" title="Binafsha"></button>
+            <button type="button" onclick="selectPaintColor('#ec4899', this)" class="swatch-btn w-5 h-5 rounded-full bg-pink-500 hover:scale-110 transition" data-color="#ec4899" title="Pushti"></button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnApplyColor" onclick="applySelectedColor()" class="px-3 py-1 rounded-xl text-xs font-extrabold bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 transition">
+            Rangni qo‘llash
+          </button>
+          <button type="button" id="btnResetColors" onclick="resetMeshColors()" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            Qayta tiklash
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D VIEWPORT CONTAINER (Camera Orbit / Zoom / Projection View Only) -->
+      <div class="relative flex-1 min-h-[290px] rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl bg-slate-950">
+        <canvas id="viewport-canvas"></canvas>
+
+        <!-- Top-Left Live Hint & FPS Pill -->
+        <div class="absolute top-2.5 left-2.5 right-2.5 pointer-events-none flex items-center justify-between gap-2">
+          <span id="canvasGestureHint" class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur text-[11px] font-semibold text-cyan-200 border border-slate-700/70">
+            Kamera: sudrab aylantiring • 2 barmoqda yaqinlashtiring
+          </span>
+          <span id="fpsCounterBadge" class="px-2 py-1 rounded-lg bg-slate-950/80 backdrop-blur text-[11px] font-mono font-bold text-emerald-400 border border-slate-700/70">
+            60 FPS
+          </span>
+        </div>
+
+        <!-- Bottom Telemetry Status Bar -->
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 pointer-events-none flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur border border-slate-800 text-xs">
+          <span id="canvasStatusLine" class="font-bold text-white truncate">Tayyor</span>
+          <span id="paintedCountBadge" class="text-[11px] font-semibold text-cyan-300 shrink-0">0 ranglangan qism</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: EXPLICIT LIVE SUBJECT CONTROLS & FORMULAS (3 cols) -->
+    <aside class="lg:col-span-3 bg-slate-900/90 rounded-2xl border border-slate-800 p-3.5 flex flex-col justify-between gap-3 lg:h-[calc(100dvh-96px)] lg:overflow-y-auto thin-scroll">
+
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span id="uiControlsTitle" class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Parametrlar va boshqaruv</span>
+          <span id="uiSubjectPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-800 text-cyan-300">KIMYO</span>
+        </div>
+
+        <!-- KIMYO CONTROLS -->
+        <div id="panel-kimyo" class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <label id="lblTemp" for="sliderTemp" class="text-slate-300">Harorat</label>
+              <span id="valTemp" class="text-amber-300 font-mono">30 °C</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sliderTemp" type="range" min="0" max="120" step="1" value="30" oninput="syncNumericFromSlider('sliderTemp', 'numTemp')" class="flex-1 accent-amber-400" />
+              <input id="numTemp" type="number" min="0" max="120" step="1" value="30" onchange="syncSliderFromNumeric('numTemp', 'sliderTemp')" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs font-mono text-white text-center" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <label id="lblConc" for="sliderConc" class="text-slate-300">Konsentratsiya / Hajm</label>
+              <span id="valConc" class="text-cyan-300 font-mono">55%</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sliderConc" type="range" min="10" max="100" step="5" value="55" oninput="syncNumericFromSlider('sliderConc', 'numConc')" class="flex-1 accent-cyan-400" />
+              <input id="numConc" type="number" min="10" max="100" step="5" value="55" onchange="syncSliderFromNumeric('numConc', 'sliderConc')" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs font-mono text-white text-center" />
+            </div>
+          </div>
+
+          <div>
+            <label id="lblReagent" for="selectReagent" class="block text-xs font-bold text-slate-300 mb-1">Reaksiya / Tajriba</label>
+            <select id="selectReagent" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="acid_metal">Zn + 2HCl → ZnCl₂ + H₂↑</option>
+              <option value="precipitate">CuSO₄ + 2NaOH → Cu(OH)₂↓</option>
+              <option value="indicator">pH / Indikator (Rang o‘zgarishi)</option>
+              <option value="heat">Qizdirish va bug‘lanish</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" id="btnApplyChem" onclick="onParamsChanged()" class="py-2 px-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-black transition">
+              Qo‘llash / Yangilash
+            </button>
+            <button type="button" id="btnPulseChem" onclick="boostReaction()" class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 text-slate-950 text-xs font-black transition">
+              Reaksiyani boshlash
+            </button>
+          </div>
+        </div>
+
+        <!-- GEOMETRIYA CONTROLS -->
+        <div id="panel-geometriya" class="space-y-3 hidden">
+          <div>
+            <label id="lblGeomShape" for="selectGeomShape" class="block text-xs font-bold text-slate-300 mb-1">3D Shakl</label>
+            <select id="selectGeomShape" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="cylinder">Silindr</option>
+              <option value="cone">Konus</option>
+              <option value="box">Kub / Parallelepiped</option>
+              <option value="pyramid">Piramida</option>
+              <option value="sphere">Shar (Sfera)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <label id="lblRadius" for="sliderRadius" class="text-slate-300">Radius / Yon (r)</label>
+              <span id="valRadius" class="text-cyan-300 font-mono">6.0</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sliderRadius" type="range" min="2" max="12" step="0.5" value="6" oninput="syncNumericFromSlider('sliderRadius', 'numRadius')" class="flex-1 accent-cyan-400" />
+              <input id="numRadius" type="number" min="2" max="12" step="0.5" value="6" onchange="syncSliderFromNumeric('numRadius', 'sliderRadius')" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs font-mono text-white text-center" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <label id="lblHeight" for="sliderHeight" class="text-slate-300">Balandlik (h)</label>
+              <span id="valHeight" class="text-emerald-300 font-mono">10.0</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sliderHeight" type="range" min="2" max="16" step="0.5" value="10" oninput="syncNumericFromSlider('sliderHeight', 'numHeight')" class="flex-1 accent-emerald-400" />
+              <input id="numHeight" type="number" min="2" max="16" step="0.5" value="10" onchange="syncSliderFromNumeric('numHeight', 'sliderHeight')" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs font-mono text-white text-center" />
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between">
+              <label id="lblSlice" for="chkSlice" class="text-xs font-bold text-slate-200">Kesuvchi tekislik</label>
+              <input id="chkSlice" type="checkbox" class="w-4 h-4 accent-amber-400" />
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sliderSlice" type="range" min="15" max="85" step="1" value="50" oninput="syncNumericFromSlider('sliderSlice', 'numSlice')" class="flex-1 accent-amber-400" />
+              <input id="numSlice" type="number" min="15" max="85" step="1" value="50" onchange="syncSliderFromNumeric('numSlice', 'sliderSlice')" class="w-16 rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-xs font-mono text-white text-center" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 cursor-pointer">
+              <input id="chkWire" type="checkbox" class="accent-cyan-400" />
+              <span id="lblWire">Karkas</span>
+            </label>
+            <label class="flex items-center gap-1.5 p-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 cursor-pointer">
+              <input id="chkTwin" type="checkbox" class="accent-emerald-400" />
+              <span id="lblTwin">Juft shakl</span>
+            </label>
+          </div>
+
+          <button type="button" id="btnApplyGeom" onclick="onParamsChanged()" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 text-xs font-black transition">
+            Qo‘llash / Yangilash
+          </button>
+        </div>
+
+        <!-- CHIZMACHILIK CONTROLS -->
+        <div id="panel-chizmachilik" class="space-y-3 hidden">
+          <div>
+            <label id="lblDrawPart" for="selectDrawPart" class="block text-xs font-bold text-slate-300 mb-1">Detal</label>
+            <select id="selectDrawPart" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+              <option value="flange">Flanetsli vtulka</option>
+              <option value="bracket">Kronshteyn</option>
+              <option value="gear">Val va g‘ildirak</option>
+            </select>
+          </div>
+
+          <div>
+            <label id="lblProj" class="block text-xs font-bold text-slate-300 mb-1">Proyeksiya</label>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="pbtn-3d" onclick="setProj('3d')" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-cyan-400 text-slate-950">3D</button>
+              <button type="button" id="pbtn-front" onclick="setProj('front')" class="py-1.5 px-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Old</button>
+              <button type="button" id="pbtn-top" onclick="setProj('top')" class="py-1.5 px-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Ustki</button>
+              <button type="button" id="pbtn-side" onclick="setProj('side')" class="py-1.5 px-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200">Yon</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <label id="lblScale" for="sliderScale" class="text-slate-300">Masshtab</label>
+              <span id="valScale" class="text-cyan-300 font-mono">1.0x</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="sliderScale" type="range" min="0.6" max="1.5" step="0.1" value="1.0" oninput="syncNumericFromSlider('sliderScale', 'numScale')" class="flex-1 accent-cyan-400" />
+              <input id="numScale" type="number" min="0.6" max="1.5" step="0.1" value="1.0" onchange="syncSliderFromNumeric('numScale', 'sliderScale')" class="w-16 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-1 text-xs font-mono text-white text-center" />
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 cursor-pointer">
+            <span id="lblDims">O‘lcham / O‘qlar</span>
+            <input id="chkDims" type="checkbox" checked class="w-4 h-4 accent-emerald-400" />
+          </label>
+
+          <button type="button" id="btnApplyDraw" onclick="onParamsChanged()" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:brightness-110 text-slate-950 text-xs font-black transition">
+            Qo‘llash / Yangilash
+          </button>
+        </div>
+      </div>
+
+      <!-- FORMULA & LIVE READOUT CARD -->
+      <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-2 shrink-0">
+        <div id="formulaText" class="text-xs font-mono font-extrabold text-emerald-300 bg-slate-900/90 px-2.5 py-2 rounded-xl border border-slate-800">
+          Zn + 2HCl → ZnCl₂ + H₂↑
+        </div>
+        <div id="liveStatsRow" class="grid grid-cols-2 gap-2 text-xs">
+          <!-- Populated by JS -->
+        </div>
+        <p id="liveNoteText" class="text-[11px] text-slate-400 leading-snug">
+          ...
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <!-- GITHUB PAGES DEPLOYMENT MODAL -->
+  <div id="githubModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h3 id="ghModalTitle" class="text-base font-black text-white">GitHub Pages — VisuLesson</h3>
+        <button type="button" onclick="closeGithubModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">✕</button>
+      </div>
+      <ol id="ghStepsList" class="space-y-2 text-xs text-slate-300 list-decimal list-inside bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+        <li>GitHub’da <code class="text-cyan-300 font-bold">visulesson</code> nomli Public repository yarating.</li>
+        <li>Ushbu faylni <code class="text-emerald-300 font-bold">index.html</code> nomi bilan yuklang.</li>
+        <li><strong>Settings → Pages → Branch: main</strong> ni tanlab saqlang.</li>
+      </ol>
+      <div class="text-[11px] font-mono text-cyan-300 bg-slate-950/80 px-3 py-2 rounded-xl border border-slate-800 truncate">
+        https://&lt;username&gt;.github.io/visulesson/
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+     * 1. TRILINGUAL DICTIONARY (UZ / RU / EN) & CURRICULUM TOPICS + EQUIPMENT
+     * ========================================================================= */
+    const I18N = {
+      uz: {
+        badgeFast: '60/120 FPS • 3D Studio',
+        subtitlePrefix: 'Kimyo, Geometriya, Chizmachilik •',
+        allTab: 'Barchasi',
+        chemTab: 'Kimyo',
+        geomTab: 'Geometriya',
+        drawTab: 'Chizmachilik',
+        topicsHeading: 'Mavzular',
+        equipHeading: 'Mavzu jihozlari',
+        resetTools: 'Tiklash',
+        addToolBtn: '+ Qo‘shish',
+        resetCam: 'Kamera',
+        spinOn: '360°: ON',
+        spinOff: '360°: OFF',
+        lblTargetPart: 'Qism:',
+        applyColor: 'Rangni qo‘llash',
+        resetColors: 'Qayta tiklash',
+        hintOrbit: 'Kamera: sudrab aylantiring • 2 barmoqda yaqinlashtiring',
+        paintedSuffix: 'ranglangan qism',
+        controlsTitle: 'Parametrlar va boshqaruv',
+        lblTemp: 'Harorat',
+        lblConc: 'Konsentratsiya / Hajm',
+        lblReagent: 'Reaksiya / Tajriba',
+        applyBtn: 'Qo‘llash / Yangilash',
+        btnPulseChem: 'Reaksiyani boshlash',
+        lblGeomShape: '3D Shakl',
+        lblRadius: 'Radius / Yon (r)',
+        lblHeight: 'Balandlik (h)',
+        lblSlice: 'Kesuvchi tekislik',
+        lblWire: 'Karkas',
+        lblTwin: 'Juft shakl',
+        lblDrawPart: 'Detal',
+        lblProj: 'Proyeksiya',
+        p3d: '3D',
+        pFront: 'Old',
+        pTop: 'Ustki',
+        pSide: 'Yon',
+        lblScale: 'Masshtab',
+        lblDims: 'O‘lcham / O‘qlar',
+        searchTopicPlaceholder: 'Mavzu qidirish...',
+        addToolPlaceholder: 'Jihoz tanlang...',
+        ghModalTitle: 'GitHub Pages — VisuLesson',
+        ghSteps: [
+          'GitHub’da <code>visulesson</code> nomli Public repository yarating.',
+          'Ushbu faylni <code>index.html</code> nomi bilan yuklang.',
+          '<strong>Settings → Pages → Branch: main</strong> ni tanlab saqlang.'
+        ]
+      },
+      ru: {
+        badgeFast: '60/120 FPS • 3D Студия',
+        subtitlePrefix: 'Химия, Геометрия, Черчение •',
+        allTab: 'Все',
+        chemTab: 'Химия',
+        geomTab: 'Геометрия',
+        drawTab: 'Черчение',
+        topicsHeading: 'Темы',
+        equipHeading: 'Приборы темы',
+        resetTools: 'Сброс',
+        addToolBtn: '+ Добавить',
+        resetCam: 'Камера',
+        spinOn: '360°: ВКЛ',
+        spinOff: '360°: ВЫКЛ',
+        lblTargetPart: 'Деталь:',
+        applyColor: 'Применить цвет',
+        resetColors: 'Сбросить',
+        hintOrbit: 'Камера: тяните для обзора • 2 пальца для масштаба',
+        paintedSuffix: 'окрашено',
+        controlsTitle: 'Параметры и управление',
+        lblTemp: 'Температура',
+        lblConc: 'Концентрация / Объём',
+        lblReagent: 'Реакция / Опыт',
+        applyBtn: 'Применить / Обновить',
+        btnPulseChem: 'Запустить реакцию',
+        lblGeomShape: '3D Фигура',
+        lblRadius: 'Радиус / Сторона (r)',
+        lblHeight: 'Высота (h)',
+        lblSlice: 'Секущая плоскость',
+        lblWire: 'Каркас',
+        lblTwin: 'Вторая фигура',
+        lblDrawPart: 'Деталь',
+        lblProj: 'Проекция',
+        p3d: '3D',
+        pFront: 'Спереди',
+        pTop: 'Сверху',
+        pSide: 'Сбоку',
+        lblScale: 'Масштаб',
+        lblDims: 'Размеры / Оси',
+        searchTopicPlaceholder: 'Поиск темы...',
+        addToolPlaceholder: 'Выберите прибор...',
+        ghModalTitle: 'GitHub Pages — VisuLesson',
+        ghSteps: [
+          'Создайте Public-репозиторий с именем <code>visulesson</code> на GitHub.',
+          'Загрузите этот файл под именем <code>index.html</code>.',
+          'В <strong>Settings → Pages → Branch: main</strong> сохраните публикацию.'
+        ]
+      },
+      en: {
+        badgeFast: '60/120 FPS • 3D Studio',
+        subtitlePrefix: 'Chemistry, Geometry, CAD Drawing •',
+        allTab: 'All',
+        chemTab: 'Chemistry',
+        geomTab: 'Geometry',
+        drawTab: 'Drawing',
+        topicsHeading: 'Topics',
+        equipHeading: 'Topic Equipment',
+        resetTools: 'Reset',
+        addToolBtn: '+ Add',
+        resetCam: 'Camera',
+        spinOn: '360°: ON',
+        spinOff: '360°: OFF',
+        lblTargetPart: 'Part:',
+        applyColor: 'Apply Color',
+        resetColors: 'Reset',
+        hintOrbit: 'Camera: drag to orbit • Pinch 2 fingers to zoom',
+        paintedSuffix: 'colored parts',
+        controlsTitle: 'Parameters & Controls',
+        lblTemp: 'Temperature',
+        lblConc: 'Concentration / Volume',
+        lblReagent: 'Reaction / Experiment',
+        applyBtn: 'Apply / Update',
+        btnPulseChem: 'Start Reaction',
+        lblGeomShape: '3D Shape',
+        lblRadius: 'Radius / Edge (r)',
+        lblHeight: 'Height (h)',
+        lblSlice: 'Cutting Plane',
+        lblWire: 'Wireframe',
+        lblTwin: 'Twin Shape',
+        lblDrawPart: 'Part',
+        lblProj: 'Projection',
+        p3d: '3D',
+        pFront: 'Front',
+        pTop: 'Top',
+        pSide: 'Side',
+        lblScale: 'Scale',
+        lblDims: 'Dimensions / Axes',
+        searchTopicPlaceholder: 'Search topics...',
+        addToolPlaceholder: 'Select equipment...',
+        ghModalTitle: 'GitHub Pages — VisuLesson',
+        ghSteps: [
+          'Create a Public repository named <code>visulesson</code> on GitHub.',
+          'Upload this file as <code>index.html</code>.',
+          'In <strong>Settings → Pages → Branch: main</strong>, save to publish.'
+        ]
+      }
+    };
+
+    const EQUIPMENT = [
+      { id: 'beaker', type: 'beaker', cat: 'kimyo', color: 0x38bdf8, name: { uz: 'Kimyoviy stakan', ru: 'Химический стакан', en: 'Glass Beaker' } },
+      { id: 'flask', type: 'flask', cat: 'kimyo', color: 0x22d3ee, name: { uz: 'Konussimon kolba', ru: 'Коническая колба', en: 'Conical Flask' } },
+      { id: 'tube', type: 'tube', cat: 'kimyo', color: 0x60a5fa, name: { uz: 'Probirka', ru: 'Пробирка', en: 'Test Tube' } },
+      { id: 'burner', type: 'burner', cat: 'kimyo', color: 0xf97316, name: { uz: 'Gorelkali qizdirgich', ru: 'Горелка / Нагрев', en: 'Heating Burner' } },
+      { id: 'stand', type: 'stand', cat: 'kimyo', color: 0x94a3b8, name: { uz: 'Laboratoriya shtativi', ru: 'Лабораторный штатив', en: 'Lab Retort Stand' } },
+      { id: 'funnel', type: 'funnel', cat: 'kimyo', color: 0x7dd3fc, name: { uz: 'Filtr voronkasi', ru: 'Воронка для фильтрования', en: 'Filter Funnel' } },
+      { id: 'electro', type: 'electro', cat: 'kimyo', color: 0xfbbf24, name: { uz: 'Elektrolizyor', ru: 'Электролизёр', en: 'Electrolyzer Cell' } },
+      { id: 'stirrer', type: 'stirrer', cat: 'kimyo', color: 0xe2e8f0, name: { uz: 'Aralashtirgich tayoqcha', ru: 'Стеклянная палочка', en: 'Glass Stirrer' } },
+      { id: 'acid', type: 'bottle', cat: 'kimyo', color: 0xef4444, name: { uz: 'HCl kislota idishi', ru: 'Реактив HCl', en: 'HCl Acid Bottle' } },
+      { id: 'base', type: 'bottle', cat: 'kimyo', color: 0x10b981, name: { uz: 'NaOH ishqor idishi', ru: 'Реактив NaOH', en: 'NaOH Base Bottle' } },
+      { id: 'copper', type: 'bottle', cat: 'kimyo', color: 0x0284c7, name: { uz: 'CuSO₄ eritma idishi', ru: 'Раствор CuSO₄', en: 'CuSO₄ Solution' } },
+      { id: 'indicator', type: 'bottle', cat: 'kimyo', color: 0xec4899, name: { uz: 'Indikator eritmasi', ru: 'Индикатор pH', en: 'pH Indicator' } },
+
+      { id: 'cyl', type: 'cyl', cat: 'geometriya', color: 0x06b6d4, name: { uz: 'Silindr', ru: 'Цилиндр', en: 'Cylinder' } },
+      { id: 'cone', type: 'cone', cat: 'geometriya', color: 0x3b82f6, name: { uz: 'Konus', ru: 'Конус', en: 'Cone' } },
+      { id: 'box', type: 'box', cat: 'geometriya', color: 0x10b981, name: { uz: 'Kub / Parallelepiped', ru: 'Куб / Параллелепипед', en: 'Cube / Box' } },
+      { id: 'pyr', type: 'pyr', cat: 'geometriya', color: 0xf59e0b, name: { uz: 'Piramida', ru: 'Пирамида', en: 'Pyramid' } },
+      { id: 'sphere', type: 'sphere', cat: 'geometriya', color: 0x8b5cf6, name: { uz: 'Shar (Sfera)', ru: 'Шар (Сфера)', en: 'Sphere' } },
+      { id: 'plane', type: 'plane', cat: 'geometriya', color: 0xfacc15, name: { uz: 'Kesuvchi tekislik', ru: 'Секущая плоскость', en: 'Cutting Plane' } },
+      { id: 'axes', type: 'axes', cat: 'geometriya', color: 0xf43f5e, name: { uz: 'XYZ Koordinata o‘qlari', ru: 'Оси координат XYZ', en: 'XYZ Coordinate Axes' } },
+      { id: 'ring', type: 'ring', cat: 'geometriya', color: 0x34d399, name: { uz: 'Kesim halqasi', ru: 'Кольцо сечения', en: 'Section Ring' } },
+
+      { id: 'flange', type: 'flange', cat: 'chizmachilik', color: 0x38bdf8, name: { uz: 'Flanetsli vtulka', ru: 'Фланцевая втулка', en: 'Flanged Bushing' } },
+      { id: 'bracket', type: 'bracket', cat: 'chizmachilik', color: 0x10b981, name: { uz: 'Kronshteyn detali', ru: 'Кронштейн', en: 'Mounting Bracket' } },
+      { id: 'gear', type: 'gear', cat: 'chizmachilik', color: 0xf59e0b, name: { uz: 'Val va tishli g‘ildirak', ru: 'Вал и шестерня', en: 'Shaft & Gear' } },
+      { id: 'board', type: 'board', cat: 'chizmachilik', color: 0x334155, name: { uz: 'Chizma taxtasi (A3)', ru: 'Чертёжная доска A3', en: 'Drafting Board A3' } },
+      { id: 'ruler', type: 'ruler', cat: 'chizmachilik', color: 0xfacc15, name: { uz: 'Chizg‘ich / Reyshina', ru: 'Линейка / Рейсшина', en: 'Ruler / Straightedge' } },
+      { id: 'compass', type: 'compass', cat: 'chizmachilik', color: 0xa855f7, name: { uz: 'Sirkul', ru: 'Циркуль', en: 'Drawing Compass' } },
+      { id: 'protractor', type: 'protractor', cat: 'chizmachilik', color: 0x2dd4bf, name: { uz: 'Transportir', ru: 'Транспортир', en: 'Protractor' } },
+      { id: 'square', type: 'square', cat: 'chizmachilik', color: 0xfb7185, name: { uz: 'Uchburchak chizg‘ich', ru: 'Угольник чертёжный', en: 'Set Square' } },
+
+      { id: 'scale', type: 'scale', cat: 'olchov', color: 0x64748b, name: { uz: 'Elektron tarozi', ru: 'Электронные весы', en: 'Digital Balance' } },
+      { id: 'therm', type: 'therm', cat: 'olchov', color: 0xef4444, name: { uz: 'Termometr', ru: 'Термометр', en: 'Thermometer' } },
+      { id: 'phmeter', type: 'phmeter', cat: 'olchov', color: 0x14b8a6, name: { uz: 'pH-metr', ru: 'pH-метр', en: 'pH Meter' } },
+      { id: 'caliper', type: 'caliper', cat: 'olchov', color: 0xcbd5e1, name: { uz: 'Shtangensirkul', ru: 'Штангенциркуль', en: 'Vernier Caliper' } },
+      { id: 'goggles', type: 'goggles', cat: 'olchov', color: 0x38bdf8, name: { uz: 'Himoya ko‘zoynagi', ru: 'Защитные очки', en: 'Safety Goggles' } },
+      { id: 'gloves', type: 'gloves', cat: 'olchov', color: 0x4ade80, name: { uz: 'Himoya qo‘lqopi', ru: 'Защитные перчатки', en: 'Safety Gloves' } },
+      { id: 'lens', type: 'lens', cat: 'olchov', color: 0xfbbf24, name: { uz: 'Kattalashtiruvchi lupa', ru: 'Лупа', en: 'Magnifying Lens' } },
+      { id: 'wash', type: 'wash', cat: 'olchov', color: 0x60a5fa, name: { uz: 'Yuvish shishasi', ru: 'Промывалка', en: 'Wash Bottle' } }
+    ];
+
+    const TOPICS = [
+      // KIMYO (6)
+      {
+        id: 'c1', code: 'CHEM-01', subject: 'kimyo', grade: '8-sinf',
+        title: { uz: 'Kislota + Metall (H₂ gaz ajralishi)', ru: 'Кислота + Металл (выделение H₂)', en: 'Acid + Metal (H₂ Gas Evolution)' },
+        desc: { uz: 'Rux va kislota reaksiyasida harorat va konsentratsiyani qiymatlar orqali boshqaring.', ru: 'Управляйте температурой и концентрацией при выделении водорода.', en: 'Adjust temperature and concentration for hydrogen evolution.' },
+        tools: ['beaker', 'acid', 'burner', 'therm', 'goggles'],
+        reagent: 'acid_metal', temp: 35, conc: 55
+      },
+      {
+        id: 'c2', code: 'CHEM-02', subject: 'kimyo', grade: '8-sinf',
+        title: { uz: 'CuSO₄ + NaOH cho‘kma reaksiyasi', ru: 'Осадок CuSO₄ + NaOH', en: 'CuSO₄ + NaOH Precipitate' },
+        desc: { uz: 'Mis(II) sulfat va ishqor ta’sirida cho‘kma hosil bo‘lishini kuzating.', ru: 'Наблюдайте образование осадка при взаимодействии со щёлочью.', en: 'Observe precipitate formation with copper sulfate and hydroxide.' },
+        tools: ['beaker', 'copper', 'base', 'stirrer', 'funnel'],
+        reagent: 'precipitate', temp: 24, conc: 60
+      },
+      {
+        id: 'c3', code: 'CHEM-03', subject: 'kimyo', grade: '9-sinf',
+        title: { uz: 'pH va indikatorlar rang o‘zgarishi', ru: 'pH и изменение цвета индикатора', en: 'pH & Indicator Color Shift' },
+        desc: { uz: 'Kislota-ishqor muhiti va haroratga bog‘liq rang o‘zgarishini tekshiring.', ru: 'Проверьте изменение цвета индикатора в зависимости от pH и температуры.', en: 'Inspect indicator color shift across pH and temperature settings.' },
+        tools: ['flask', 'indicator', 'base', 'acid', 'phmeter'],
+        reagent: 'indicator', temp: 25, conc: 50
+      },
+      {
+        id: 'c4', code: 'CHEM-04', subject: 'kimyo', grade: '9-sinf',
+        title: { uz: 'Haroratning reaksiya tezligiga ta’siri', ru: 'Влияние температуры на скорость', en: 'Temperature Effect on Reaction Rate' },
+        desc: { uz: 'Harorat qiymatini o‘zgartirib, issiqlik va reaksiya tezligini solishtiring.', ru: 'Изменяйте температуру и сравнивайте скорость процесса.', en: 'Change temperature values and compare reaction rate.' },
+        tools: ['flask', 'burner', 'stand', 'therm', 'scale'],
+        reagent: 'heat', temp: 80, conc: 65
+      },
+      {
+        id: 'c5', code: 'CHEM-05', subject: 'kimyo', grade: '10-sinf',
+        title: { uz: 'Eritmalarning elektrolizi', ru: 'Электролиз растворов', en: 'Electrolysis of Solutions' },
+        desc: { uz: 'Elektrolizyor elektrodlarini tanlang va jarayon parametrlarini kiriting.', ru: 'Выберите электроды электролизёра и задайте параметры.', en: 'Enable electrolyzer electrodes and set solution parameters.' },
+        tools: ['beaker', 'electro', 'copper', 'phmeter', 'gloves'],
+        reagent: 'acid_metal', temp: 45, conc: 70
+      },
+      {
+        id: 'c6', code: 'CHEM-06', subject: 'kimyo', grade: '7-sinf',
+        title: { uz: 'Filtrlash va aralashmalarni ajratish', ru: 'Фильтрование и разделение смесей', en: 'Filtration & Mixture Separation' },
+        desc: { uz: 'Voronka, probirka va aralashtirgich jihozlarini qo‘shib tajribani sozlang.', ru: 'Настройте опыт с воронкой, пробиркой и мешалкой.', en: 'Configure separation setup with funnel, test tube, and stirrer.' },
+        tools: ['beaker', 'funnel', 'wash', 'stirrer', 'tube'],
+        reagent: 'precipitate', temp: 22, conc: 50
+      },
+
+      // GEOMETRIYA (6)
+      {
+        id: 'g1', code: 'GEOM-01', subject: 'geometriya', grade: '11-sinf',
+        title: { uz: 'Silindr hajmi va sirti (V = πr²h)', ru: 'Объём и площадь цилиндра (V = πr²h)', en: 'Cylinder Volume & Area (V = πr²h)' },
+        desc: { uz: 'Radius (r) va balandlik (h) qiymatlarini kiriting va Qo‘llash tugmasini bosing.', ru: 'Введите радиус (r) и высоту (h) и нажмите Применить.', en: 'Enter radius (r) and height (h) values and click Apply.' },
+        tools: ['cyl', 'axes', 'caliper'],
+        shape: 'cylinder', r: 6.0, h: 10.0
+      },
+      {
+        id: 'g2', code: 'GEOM-02', subject: 'geometriya', grade: '11-sinf',
+        title: { uz: 'Konus hajmi va tekislik kesimi', ru: 'Объём конуса и сечение плоскостью', en: 'Cone Volume & Plane Section' },
+        desc: { uz: 'Konus o‘lchamlari va kesuvchi tekislik balandligini aniq kiriting.', ru: 'Задайте размеры конуса и высоту секущей плоскости.', en: 'Set cone dimensions and cutting plane height explicitly.' },
+        tools: ['cone', 'plane', 'axes'],
+        shape: 'cone', r: 6.5, h: 11.0
+      },
+      {
+        id: 'g3', code: 'GEOM-03', subject: 'geometriya', grade: '10-sinf',
+        title: { uz: 'Kub va parallelepiped fazoda', ru: 'Куб и параллелепипед в 3D', en: 'Cube & Box in 3D Space' },
+        desc: { uz: 'Asos tomoni va balandlik qiymatlarini o‘zgartirib hajm va sirtni hisoblang.', ru: 'Изменяйте сторону и высоту для расчёта объёма и площади.', en: 'Edit edge and height values to calculate volume and surface area.' },
+        tools: ['box', 'axes', 'caliper'],
+        shape: 'box', r: 5.5, h: 8.5
+      },
+      {
+        id: 'g4', code: 'GEOM-04', subject: 'geometriya', grade: '10-sinf',
+        title: { uz: 'Piramida kesimi va hajmi', ru: 'Сечение и объём пирамиды', en: 'Pyramid Section & Volume' },
+        desc: { uz: 'Piramida parametrlarini va kesim tekisligini tanlab yangilang.', ru: 'Выберите параметры пирамиды и секущую плоскость.', en: 'Configure pyramid dimensions and cutting plane.' },
+        tools: ['pyr', 'plane', 'axes'],
+        shape: 'pyramid', r: 6.5, h: 10.5
+      },
+      {
+        id: 'g5', code: 'GEOM-05', subject: 'geometriya', grade: '11-sinf',
+        title: { uz: 'Shar hajmi va sfera yuzi', ru: 'Объём шара и площадь сферы', en: 'Sphere Volume & Surface Area' },
+        desc: { uz: 'Shar radiusini o‘zgartirib 4/3·πr³ va 4πr² qiymatlarini tekshiring.', ru: 'Задайте радиус шара и проверьте объём и площадь.', en: 'Set sphere radius and inspect volume and surface area.' },
+        tools: ['sphere', 'plane', 'axes'],
+        shape: 'sphere', r: 5.5, h: 11.0
+      },
+      {
+        id: 'g6', code: 'GEOM-06', subject: 'geometriya', grade: '11-sinf',
+        title: { uz: 'Kesim halqasi va ikki shakl taqqosi', ru: 'Кольцо сечения и сравнение фигур', en: 'Section Ring & Dual Shape Study' },
+        desc: { uz: 'Juft shakl va kesim halqasini yoqib parametrlarni solishtiring.', ru: 'Включите вторую фигуру и кольцо сечения для сравнения.', en: 'Toggle twin shape and section ring for parameter comparison.' },
+        tools: ['cyl', 'plane', 'ring', 'axes'],
+        shape: 'cylinder', r: 5.2, h: 9.0
+      },
+
+      // CHIZMACHILIK (6)
+      {
+        id: 'd1', code: 'DRAW-01', subject: 'chizmachilik', grade: '8–11',
+        title: { uz: 'Flanetsli vtulka proyeksiyalari', ru: 'Проекции фланцевой втулки', en: 'Flanged Bushing Projections' },
+        desc: { uz: '3D, Old, Ustki va Yon proyeksiya tugmalari orqali ko‘rinishlarni tekshiring.', ru: 'Переключайте виды 3D, Спереди, Сверху и Сбоку.', en: 'Switch between 3D, Front, Top, and Side projection views.' },
+        tools: ['flange', 'board', 'ruler', 'caliper'],
+        part: 'flange', scale: 1.0
+      },
+      {
+        id: 'd2', code: 'DRAW-02', subject: 'chizmachilik', grade: '8–11',
+        title: { uz: 'Kronshteyn ko‘rinishlari va burchak', ru: 'Виды и углы кронштейна', en: 'Bracket Views & Angles' },
+        desc: { uz: 'Kronshteyn detalini, masshtabini va chizma asboblarini tanlang.', ru: 'Выберите кронштейн, масштаб и чертёжные инструменты.', en: 'Select bracket part, scale, and drafting instruments.' },
+        tools: ['bracket', 'board', 'square', 'protractor'],
+        part: 'bracket', scale: 1.0
+      },
+      {
+        id: 'd3', code: 'DRAW-03', subject: 'chizmachilik', grade: '8–11',
+        title: { uz: 'Val va tishli g‘ildirak birikmasi', ru: 'Соединение вала и шестерни', en: 'Shaft & Gear Assembly' },
+        desc: { uz: 'Val va tishli g‘ildirak birikmasini masshtab va proyeksiya bilan ko‘ring.', ru: 'Изучите соединение вала и шестерни в разных проекциях.', en: 'Inspect shaft and gear assembly across scales and views.' },
+        tools: ['gear', 'compass', 'caliper', 'ruler'],
+        part: 'gear', scale: 1.1
+      },
+      {
+        id: 'd4', code: 'DRAW-04', subject: 'chizmachilik', grade: '8–11',
+        title: { uz: 'Chizmalarda masshtab o‘zgarishi', ru: 'Масштабирование чертежей', en: 'Drawing Scale Transformation' },
+        desc: { uz: 'Masshtab qiymatini (0.6x–1.5x) kiriting va Qo‘llash tugmasini bosing.', ru: 'Введите масштаб (0.6x–1.5x) и нажмите Применить.', en: 'Enter scale value (0.6x–1.5x) and click Apply.' },
+        tools: ['flange', 'ruler', 'protractor', 'board'],
+        part: 'flange', scale: 1.2
+      },
+      {
+        id: 'd5', code: 'DRAW-05', subject: 'chizmachilik', grade: '8–11',
+        title: { uz: 'Old, ustki va yon ko‘rinish tekshiruvi', ru: 'Проверка видов спереди/сверху/сбоку', en: 'Front, Top & Side View Check' },
+        desc: { uz: 'Asosiy ko‘rinishlarni va o‘lcham chiziqlarini boshqaring.', ru: 'Управляйте основными видами и размерными линиями.', en: 'Control principal orthographic views and dimension bounds.' },
+        tools: ['bracket', 'square', 'board', 'lens'],
+        part: 'bracket', scale: 0.95
+      },
+      {
+        id: 'd6', code: 'DRAW-06', subject: 'chizmachilik', grade: '8–11',
+        title: { uz: 'Chizmachilik asboblari stoli', ru: 'Чертёжный стол и инструменты', en: 'Drafting Table & Instruments' },
+        desc: { uz: 'Sirkul, transportir, chizg‘ich va taxtani qo‘shib/olib tashlang.', ru: 'Добавляйте и убирайте циркуль, транспортир, линейку и доску.', en: 'Add or remove compass, protractor, ruler, and board.' },
+        tools: ['gear', 'board', 'ruler', 'compass', 'protractor', 'square'],
+        part: 'gear', scale: 1.0
+      }
+    ];
+
+    /* =========================================================================
+     * 2. STATE & PROCEDURAL TEXTURES (ZERO EXTERNAL IMAGE LOADING)
+     * ========================================================================= */
+    const state = {
+      lang: 'uz',
+      subject: 'all',
+      topic: TOPICS[0],
+      tools: [...TOPICS[0].tools],
+      paintHex: '#06b6d4',
+      paintedMap: {},
+      autoSpin: true,
+      proj: '3d',
+      boost: 0
+    };
+
+    const PART_OPTIONS_BY_SUBJECT = {
+      kimyo: [
+        { key: 'chem-liquid', label: { uz: 'Eritma (suyuqlik)', ru: 'Раствор', en: 'Liquid Solution' } },
+        { key: 'chem-flame', label: { uz: 'Gorelka alangasi', ru: 'Пламя горелки', en: 'Burner Flame' } },
+        { key: 'chem-bottle', label: { uz: 'Reaktiv idishi', ru: 'Флакон реактива', en: 'Reagent Bottle' } },
+        { key: 'chem-lab-unit', label: { uz: 'O‘lchov qurilmasi', ru: 'Измерительный блок', en: 'Measurement Unit' } }
+      ],
+      geometriya: [
+        { key: 'geom-main', label: { uz: 'Asosiy shakl', ru: 'Основная фигура', en: 'Primary Shape' } },
+        { key: 'geom-twin', label: { uz: 'Juft shakl', ru: 'Вторая фигура', en: 'Twin Shape' } },
+        { key: 'geom-ring', label: { uz: 'Kesim halqasi', ru: 'Кольцо сечения', en: 'Section Ring' } }
+      ],
+      chizmachilik: [
+        { key: 'draw-f1', label: { uz: 'Flanets / Asos', ru: 'Фланец / Основание', en: 'Flange / Base' } },
+        { key: 'draw-f2', label: { uz: 'Vtulka / Qovurg‘a', ru: 'Втулка / Ребро', en: 'Hub / Rib' } },
+        { key: 'draw-ruler', label: { uz: 'Chizg‘ich', ru: 'Линейка', en: 'Ruler' } },
+        { key: 'draw-prot', label: { uz: 'Transportir / Yoy', ru: 'Транспортир / Дуга', en: 'Protractor / Arc' } }
+      ]
+    };
+
+    function createBenchTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i <= 512; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createMetalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      for (let y = 0; y < 256; y += 4) {
+        ctx.fillRect(0, y, 256, 1);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    /* =========================================================================
+     * 3. THREE.JS 3D SCENE ENGINE (CAMERA ORBIT / ZOOM / PROJECTIONS ONLY)
+     * ========================================================================= */
+    let scene, camera, renderer, rootGroup, bubbleGroup;
+    let benchTex, metalTex;
+    let partMeshRegistry = {};
+
+    const camState = {
+      theta: 0.65,
+      phi: 1.05,
+      radius: 13.5,
+      targetTheta: 0.65,
+      targetPhi: 1.05,
+      targetRadius: 13.5,
+      target: new THREE.Vector3(0, 1.4, 0)
+    };
+
+    let dragging = false;
+    let lastPos = { x: 0, y: 0 };
+    let pinchDist0 = null;
+    let pinchRad0 = 13.5;
+
+    function init3D() {
+      const canvas = document.getElementById('viewport-canvas');
+      const box = canvas.parentElement;
+
+      benchTex = createBenchTexture();
+      metalTex = createMetalTexture();
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x091629);
+      scene.fog = new THREE.FogExp2(0x091629, 0.016);
+
+      const w = Math.max(1, box.clientWidth);
+      const h = Math.max(1, box.clientHeight);
+      camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 140);
+      applyCameraImmediate();
+
+      renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.05);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      keyLight.position.set(9, 15, 10);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 1024;
+      keyLight.shadow.mapSize.height = 1024;
+      scene.add(keyLight);
+
+      const fillLight = new THREE.PointLight(0x22d3ee, 0.9, 28);
+      fillLight.position.set(-7, 5, -5);
+      scene.add(fillLight);
+
+      const warmLight = new THREE.PointLight(0xfbbf24, 0.75, 25);
+      warmLight.position.set(6, 4, -6);
+      scene.add(warmLight);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(46, 46),
+        new THREE.MeshStandardMaterial({ color: 0x0b192c, roughness: 0.75, metalness: 0.15 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      const grid = new THREE.GridHelper(28, 28, 0x06b6d4, 0x1e3a5f);
+      grid.position.y = 0.01;
+      scene.add(grid);
+
+      rootGroup = new THREE.Group();
+      bubbleGroup = new THREE.Group();
+      scene.add(rootGroup);
+      scene.add(bubbleGroup);
+
+      bindCameraControls(canvas);
+      window.addEventListener('resize', () => {
+        const nw = Math.max(1, box.clientWidth);
+        const nh = Math.max(1, box.clientHeight);
+        camera.aspect = nw / nh;
+        camera.updateProjectionMatrix();
+        renderer.setSize(nw, nh);
+      });
+
+      buildSceneForTopic();
+      requestAnimationFrame(renderFrame);
+    }
+
+    function applyCameraImmediate() {
+      if (!camera) return;
+      if (state.proj === 'front') {
+        camera.position.set(0, 2.1, camState.radius);
+      } else if (state.proj === 'top') {
+        camera.position.set(0, camState.radius + 3.2, 0.01);
+      } else if (state.proj === 'side') {
+        camera.position.set(camState.radius, 2.1, 0);
+      } else {
+        const x = camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+        const y = camState.radius * Math.cos(camState.phi);
+        const z = camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+        camera.position.set(x, Math.max(1.1, y), z);
+      }
+      camera.lookAt(camState.target);
+    }
+
+    function bindCameraControls(canvas) {
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch' && pinchDist0 !== null) return;
+        dragging = true;
+        lastPos = { x: e.clientX, y: e.clientY };
+        canvas.classList.add('grabbing');
+        state.autoSpin = false;
+        syncSpinBtn();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (pinchDist0 !== null || !dragging) return;
+        const dx = e.clientX - lastPos.x;
+        const dy = e.clientY - lastPos.y;
+        lastPos = { x: e.clientX, y: e.clientY };
+
+        camState.targetTheta -= dx * 0.011;
+        camState.targetPhi = Math.max(0.22, Math.min(Math.PI * 0.47, camState.targetPhi - dy * 0.011));
+      });
+
+      window.addEventListener('pointerup', () => {
+        dragging = false;
+        canvas.classList.remove('grabbing');
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          dragging = false;
+          canvas.classList.remove('grabbing');
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchDist0 = Math.hypot(dx, dy);
+          pinchRad0 = camState.targetRadius;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchDist0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const d = Math.hypot(dx, dy);
+          if (d > 8) {
+            camState.targetRadius = Math.max(5.5, Math.min(24, pinchRad0 * (pinchDist0 / d)));
+          }
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) pinchDist0 = null;
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.targetRadius = Math.max(5.5, Math.min(24, camState.targetRadius + e.deltaY * 0.012));
+      }, { passive: false });
+    }
+
+    function registerPartMesh(mesh, key, baseColor) {
+      const customHex = state.paintedMap[key];
+      mesh.material.color.set(customHex || baseColor);
+      if (!partMeshRegistry[key]) partMeshRegistry[key] = [];
+      partMeshRegistry[key].push(mesh);
+      return mesh;
+    }
+
+    function clearGroupFast(grp) {
+      while (grp.children.length > 0) {
+        const c = grp.children[0];
+        grp.remove(c);
+        if (c.geometry) c.geometry.dispose();
+        if (c.material) {
+          if (Array.isArray(c.material)) c.material.forEach((m) => m.dispose());
+          else c.material.dispose();
+        }
+      }
+    }
+
+    function hasEq(id) {
+      return state.tools.includes(id);
+    }
+
+    function buildSceneForTopic() {
+      if (!rootGroup || !bubbleGroup) return;
+      clearGroupFast(rootGroup);
+      clearGroupFast(bubbleGroup);
+      partMeshRegistry = {};
+
+      const subj = state.topic.subject;
+      if (subj === 'kimyo') {
+        buildChemistryScene();
+      } else if (subj === 'geometriya') {
+        buildGeometryScene();
+      } else {
+        buildDrawingScene();
+      }
+      updatePaintedBadge();
+    }
+
+    function buildChemistryScene() {
+      const temp = Number(document.getElementById('sliderTemp').value);
+      const conc = Number(document.getElementById('sliderConc').value);
+      const reagent = document.getElementById('selectReagent').value;
+
+      const bench = new THREE.Mesh(
+        new THREE.BoxGeometry(9.6, 0.35, 5.0),
+        new THREE.MeshStandardMaterial({ map: benchTex, roughness: 0.45, metalness: 0.25 })
+      );
+      bench.position.set(0, 0.18, 0);
+      bench.receiveShadow = true;
+      rootGroup.add(bench);
+
+      let liqColor = 0x06b6d4;
+      if (reagent === 'precipitate') liqColor = 0x0284c7;
+      else if (reagent === 'indicator') liqColor = (temp > 50 || conc > 55) ? 0xec4899 : 0x10b981;
+      else if (reagent === 'heat') liqColor = 0xf59e0b;
+
+      const liqH = Math.max(0.5, (conc / 100) * 2.2);
+      const liqMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.28, 1.28, liqH, 28),
+        new THREE.MeshPhysicalMaterial({ color: liqColor, transparent: true, opacity: 0.82, roughness: 0.12 })
+      );
+      liqMesh.position.set(-0.6, 0.42 + liqH / 2, 0);
+      registerPartMesh(liqMesh, 'chem-liquid', liqColor);
+      rootGroup.add(liqMesh);
+
+      if (hasEq('flask')) {
+        const flask = new THREE.Mesh(
+          new THREE.ConeGeometry(1.5, 2.9, 28, 1, true),
+          new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
+        );
+        flask.position.set(-0.6, 1.8, 0);
+        rootGroup.add(flask);
+      } else {
+        const glass = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.36, 1.36, 2.9, 28, 1, true),
+          new THREE.MeshPhysicalMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.3, side: THREE.DoubleSide })
+        );
+        glass.position.set(-0.6, 1.8, 0);
+        rootGroup.add(glass);
+      }
+
+      if (reagent === 'precipitate' || reagent === 'acid_metal' || state.boost > 0) {
+        const grainHex = reagent === 'precipitate' ? 0x3b82f6 : 0xfacc15;
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          const rad = 0.25 + (i % 3) * 0.28;
+          const g = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.11, 0),
+            new THREE.MeshStandardMaterial({ color: grainHex })
+          );
+          g.position.set(-0.6 + Math.cos(ang) * rad, 0.45, Math.sin(ang) * rad);
+          registerPartMesh(g, 'chem-solid', grainHex);
+          rootGroup.add(g);
+        }
+      }
+
+      const bCount = Math.min(22, Math.max(4, Math.floor((temp + conc * 0.4 + state.boost * 40) / 6)));
+      for (let i = 0; i < bCount; i++) {
+        const b = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.45 })
+        );
+        b.userData.phase = i * 0.55;
+        b.userData.rOffset = 0.2 + (i % 5) * 0.18;
+        b.userData.ang = i * 1.1;
+        b.userData.maxY = 0.6 + liqH + 0.4;
+        bubbleGroup.add(b);
+      }
+
+      if (hasEq('burner')) {
+        const hotHex = temp > 70 ? 0xef4444 : temp > 35 ? 0xf97316 : 0x64748b;
+        const burner = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.75, 0.9, 0.85, 20),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3 })
+        );
+        burner.position.set(2.3, 0.78, 0.5);
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.32, 0.75, 16),
+          new THREE.MeshStandardMaterial({ color: hotHex, emissive: hotHex, emissiveIntensity: 0.7 })
+        );
+        flame.position.set(2.3, 1.55, 0.5);
+        registerPartMesh(flame, 'chem-flame', hotHex);
+        rootGroup.add(burner, flame);
+      }
+
+      if (hasEq('stand')) {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.2, 1.4), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        base.position.set(-2.6, 0.45, -0.7);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.0, 12), new THREE.MeshStandardMaterial({ map: metalTex, metalness: 0.8 }));
+        pole.position.set(-2.6, 2.35, -0.7);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.12, 0.12), new THREE.MeshStandardMaterial({ color: 0x10b981 }));
+        arm.position.set(-1.7, 2.5, -0.7);
+        registerPartMesh(arm, 'chem-clamp', 0x10b981);
+        rootGroup.add(base, pole, arm);
+      }
+
+      if (hasEq('electro')) {
+        const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.3, 0.45), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6 }));
+        const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 2.3, 0.45), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, metalness: 0.6 }));
+        e1.position.set(-1.05, 1.5, 0);
+        e2.position.set(-0.15, 1.5, 0);
+        registerPartMesh(e1, 'chem-el1', 0xf59e0b);
+        registerPartMesh(e2, 'chem-el2', 0x8b5cf6);
+        rootGroup.add(e1, e2);
+      }
+
+      if (hasEq('acid') || hasEq('base') || hasEq('copper') || hasEq('indicator')) {
+        const bCol = hasEq('indicator') ? 0xec4899 : hasEq('base') ? 0x10b981 : hasEq('acid') ? 0xef4444 : 0x0284c7;
+        const bottle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.45, 1.35, 18),
+          new THREE.MeshStandardMaterial({ color: bCol, roughness: 0.25 })
+        );
+        bottle.position.set(2.6, 1.02, -1.2);
+        registerPartMesh(bottle, 'chem-bottle', bCol);
+        rootGroup.add(bottle);
+      }
+
+      if (hasEq('scale') || hasEq('therm') || hasEq('phmeter') || hasEq('funnel') || hasEq('stirrer') || hasEq('tube') || hasEq('goggles') || hasEq('gloves') || hasEq('lens') || hasEq('wash')) {
+        const meter = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.45, 1.1),
+          new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.35 })
+        );
+        meter.position.set(-3.2, 0.58, 1.2);
+        registerPartMesh(meter, 'chem-lab-unit', 0x14b8a6);
+        rootGroup.add(meter);
+      }
+    }
+
+    function buildGeometryScene() {
+      const shape = document.getElementById('selectGeomShape').value;
+      const r = Number(document.getElementById('sliderRadius').value) * 0.35;
+      const h = Number(document.getElementById('sliderHeight').value) * 0.32;
+      const slice = document.getElementById('chkSlice').checked || hasEq('plane');
+      const slicePct = Number(document.getElementById('sliderSlice').value) / 100;
+      const wire = document.getElementById('chkWire').checked;
+      const twin = document.getElementById('chkTwin').checked;
+
+      let geo;
+      if (shape === 'cone') geo = new THREE.ConeGeometry(r, h, 32);
+      else if (shape === 'box') geo = new THREE.BoxGeometry(r * 1.6, h, r * 1.6);
+      else if (shape === 'pyramid') geo = new THREE.ConeGeometry(r * 1.25, h, 4);
+      else if (shape === 'sphere') geo = new THREE.SphereGeometry(r, 32, 24);
+      else geo = new THREE.CylinderGeometry(r, r, h, 32);
+
+      const baseHex = 0x06b6d4;
+      const mat = new THREE.MeshStandardMaterial({
+        color: baseHex,
+        roughness: 0.25,
+        metalness: 0.15,
+        wireframe: wire,
+        transparent: true,
+        opacity: twin ? 0.78 : 0.92
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(twin ? -1.8 : 0, h / 2 + 0.2, 0);
+      mesh.castShadow = true;
+      registerPartMesh(mesh, 'geom-main', baseHex);
+      rootGroup.add(mesh);
+
+      if (twin) {
+        const twinHex = 0x10b981;
+        const twinMesh = new THREE.Mesh(
+          geo.clone(),
+          new THREE.MeshStandardMaterial({ color: twinHex, wireframe: wire, roughness: 0.3 })
+        );
+        twinMesh.position.set(1.8, h / 2 + 0.2, 0);
+        registerPartMesh(twinMesh, 'geom-twin', twinHex);
+        rootGroup.add(twinMesh);
+      }
+
+      if (slice) {
+        const planeMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(r * 3.4, r * 3.4),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.36, side: THREE.DoubleSide })
+        );
+        planeMesh.rotation.x = Math.PI / 2;
+        planeMesh.position.set(twin ? -1.8 : 0, 0.2 + h * slicePct, 0);
+        rootGroup.add(planeMesh);
+      }
+
+      if (hasEq('axes')) {
+        const axes = new THREE.AxesHelper(Math.max(3.8, r * 2.2));
+        axes.position.set(0, 0.15, 0);
+        rootGroup.add(axes);
+      }
+
+      if (hasEq('ring')) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(r * 1.15, 0.06, 12, 32),
+          new THREE.MeshStandardMaterial({ color: 0xf43f5e })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, 0.25, 0);
+        registerPartMesh(ring, 'geom-ring', 0xf43f5e);
+        rootGroup.add(ring);
+      }
+    }
+
+    function buildDrawingScene() {
+      const part = document.getElementById('selectDrawPart').value;
+      const scale = Number(document.getElementById('sliderScale').value);
+      const showDims = document.getElementById('chkDims').checked;
+
+      if (hasEq('board')) {
+        const board = new THREE.Mesh(
+          new THREE.BoxGeometry(9.6, 0.22, 6.4),
+          new THREE.MeshStandardMaterial({ map: benchTex, roughness: 0.55 })
+        );
+        board.position.set(0, 0.12, 0);
+        board.receiveShadow = true;
+        rootGroup.add(board);
+      }
+
+      const grp = new THREE.Group();
+      grp.scale.set(scale, scale, scale);
+
+      if (part === 'bracket') {
+        const p1 = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.42, 2.1), new THREE.MeshStandardMaterial({ map: metalTex, color: 0x38bdf8, metalness: 0.65, roughness: 0.25 }));
+        p1.position.set(0, 0.42, 0);
+        registerPartMesh(p1, 'draw-f1', 0x38bdf8);
+
+        const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.7, 2.1), new THREE.MeshStandardMaterial({ map: metalTex, color: 0x10b981, metalness: 0.65, roughness: 0.25 }));
+        p2.position.set(-1.5, 1.85, 0);
+        registerPartMesh(p2, 'draw-f2', 0x10b981);
+
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 0.28), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.4 }));
+        rib.position.set(-0.4, 1.25, 0);
+        registerPartMesh(rib, 'draw-f2', 0xf59e0b);
+        grp.add(p1, p2, rib);
+      } else if (part === 'gear') {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 4.2, 24), new THREE.MeshStandardMaterial({ map: metalTex, color: 0x94a3b8, metalness: 0.75, roughness: 0.2 }));
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.set(0, 1.7, 0);
+        registerPartMesh(shaft, 'draw-f1', 0x94a3b8);
+
+        const gear = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.65, 20), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.55, roughness: 0.3 }));
+        gear.rotation.z = Math.PI / 2;
+        gear.position.set(0.35, 1.7, 0);
+        registerPartMesh(gear, 'draw-f2', 0xf59e0b);
+        grp.add(shaft, gear);
+      } else {
+        const flange = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.55, 32), new THREE.MeshStandardMaterial({ map: metalTex, color: 0x38bdf8, metalness: 0.65, roughness: 0.25 }));
+        flange.position.set(0, 0.5, 0);
+        registerPartMesh(flange, 'draw-f1', 0x38bdf8);
+
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 2.25, 32), new THREE.MeshStandardMaterial({ map: metalTex, color: 0x10b981, metalness: 0.65, roughness: 0.25 }));
+        hub.position.set(0, 1.65, 0);
+        registerPartMesh(hub, 'draw-f2', 0x10b981);
+        grp.add(flange, hub);
+      }
+
+      if (showDims) {
+        grp.add(new THREE.AxesHelper(4.0));
+        const boxHelper = new THREE.Box3Helper(new THREE.Box3().setFromObject(grp), 0xfacc15);
+        grp.add(boxHelper);
+      }
+
+      if (hasEq('ruler') || hasEq('square')) {
+        const rMesh = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 0.42), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        rMesh.position.set(-2.3, 0.28, 2.0);
+        registerPartMesh(rMesh, 'draw-ruler', 0xfacc15);
+        rootGroup.add(rMesh);
+      }
+
+      if (hasEq('compass') || hasEq('protractor')) {
+        const pMesh = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 10, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0xa855f7 }));
+        pMesh.rotation.x = Math.PI / 2;
+        pMesh.position.set(2.4, 0.28, 1.9);
+        registerPartMesh(pMesh, 'draw-prot', 0xa855f7);
+        rootGroup.add(pMesh);
+      }
+
+      rootGroup.add(grp);
+    }
+
+    let lastTime = performance.now();
+    let fpsFrames = 0;
+    let fpsTimer = 0;
+
+    function renderFrame(now) {
+      requestAnimationFrame(renderFrame);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.autoSpin && state.proj === '3d') {
+        camState.targetTheta += 0.35 * dt;
+      }
+      camState.theta += (camState.targetTheta - camState.theta) * Math.min(1, dt * 14);
+      camState.phi += (camState.targetPhi - camState.phi) * Math.min(1, dt * 14);
+      camState.radius += (camState.targetRadius - camState.radius) * Math.min(1, dt * 14);
+      applyCameraImmediate();
+
+      if (bubbleGroup && bubbleGroup.children.length > 0) {
+        const temp = Number(document.getElementById('sliderTemp').value);
+        const speed = 0.6 + (temp / 45) + state.boost * 1.8;
+        for (let i = 0; i < bubbleGroup.children.length; i++) {
+          const b = bubbleGroup.children[i];
+          const t = ((now * 0.001 * speed + b.userData.phase) % 1);
+          b.position.x = -0.6 + Math.cos(b.userData.ang + t * 2.5) * b.userData.rOffset;
+          b.position.y = 0.6 + t * b.userData.maxY;
+          b.position.z = Math.sin(b.userData.ang + t * 2.5) * b.userData.rOffset;
+        }
+      }
+
+      if (state.boost > 0) {
+        state.boost = Math.max(0, state.boost - dt * 0.6);
+      }
+
+      fpsFrames++;
+      fpsTimer += dt;
+      if (fpsTimer >= 0.6) {
+        const fps = Math.round(fpsFrames / fpsTimer);
+        const badge = document.getElementById('fpsCounterBadge');
+        if (badge) badge.textContent = `${Math.min(120, fps)} FPS`;
+        fpsFrames = 0;
+        fpsTimer = 0;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+     * 4. UI CONTROLLERS, LANGUAGE SWITCHING & FORM-CONTROLLED ACTIONS
+     * ========================================================================= */
+    function t() {
+      return I18N[state.lang] || I18N.uz;
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      ['uz', 'ru', 'en'].forEach((l) => {
+        const btn = document.getElementById('lang-' + l);
+        btn.className = l === lang
+          ? 'lang-btn px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-500 text-slate-950 transition'
+          : 'lang-btn px-2.5 py-1 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white transition';
+      });
+
+      const dict = t();
+      document.getElementById('uiBadgeFast').textContent = dict.badgeFast;
+      document.getElementById('uiSubtitle').innerHTML = `${dict.subtitlePrefix} <span class="text-slate-200 font-semibold">Bunyodbek Safarboyev</span>`;
+      document.getElementById('tab-all').textContent = dict.allTab;
+      document.getElementById('tab-kimyo').textContent = dict.chemTab;
+      document.getElementById('tab-geometriya').textContent = dict.geomTab;
+      document.getElementById('tab-chizmachilik').textContent = dict.drawTab;
+      document.getElementById('uiTopicsHeading').textContent = dict.topicsHeading;
+      document.getElementById('uiEquipHeading').textContent = dict.equipHeading;
+      document.getElementById('btnResetTools').textContent = dict.resetTools;
+      document.getElementById('btnAddTool').textContent = dict.addToolBtn;
+      document.getElementById('btnResetCam').textContent = dict.resetCam;
+      document.getElementById('lblTargetPart').textContent = dict.lblTargetPart;
+      document.getElementById('btnApplyColor').textContent = dict.applyColor;
+      document.getElementById('btnResetColors').textContent = dict.resetColors;
+      document.getElementById('uiControlsTitle').textContent = dict.controlsTitle;
+      document.getElementById('lblTemp').textContent = dict.lblTemp;
+      document.getElementById('lblConc').textContent = dict.lblConc;
+      document.getElementById('lblReagent').textContent = dict.lblReagent;
+      document.getElementById('btnApplyChem').textContent = dict.applyBtn;
+      document.getElementById('btnPulseChem').textContent = dict.btnPulseChem;
+      document.getElementById('lblGeomShape').textContent = dict.lblGeomShape;
+      document.getElementById('lblRadius').textContent = dict.lblRadius;
+      document.getElementById('lblHeight').textContent = dict.lblHeight;
+      document.getElementById('lblSlice').textContent = dict.lblSlice;
+      document.getElementById('lblWire').textContent = dict.lblWire;
+      document.getElementById('lblTwin').textContent = dict.lblTwin;
+      document.getElementById('btnApplyGeom').textContent = dict.applyBtn;
+      document.getElementById('lblDrawPart').textContent = dict.lblDrawPart;
+      document.getElementById('lblProj').textContent = dict.lblProj;
+      document.getElementById('pbtn-3d').textContent = dict.p3d;
+      document.getElementById('pbtn-front').textContent = dict.pFront;
+      document.getElementById('pbtn-top').textContent = dict.pTop;
+      document.getElementById('pbtn-side').textContent = dict.pSide;
+      document.getElementById('lblScale').textContent = dict.lblScale;
+      document.getElementById('lblDims').textContent = dict.lblDims;
+      document.getElementById('btnApplyDraw').textContent = dict.applyBtn;
+      document.getElementById('topicSearchInput').placeholder = dict.searchTopicPlaceholder;
+      document.getElementById('ghModalTitle').textContent = dict.ghModalTitle;
+      document.getElementById('ghStepsList').innerHTML = dict.ghSteps.map((s) => `<li>${s}</li>`).join('');
+
+      syncSpinBtn();
+      syncCanvasHint();
+      populateEquipmentSelect();
+      populatePaintTargets();
+      renderTopicList();
+      renderActiveChips();
+      updateHeaderTopic();
+      onParamsChanged();
+      updatePaintedBadge();
+    }
+
+    function syncNumericFromSlider(sliderId, numId) {
+      const s = document.getElementById(sliderId);
+      const n = document.getElementById(numId);
+      if (s && n) n.value = s.value;
+    }
+
+    function syncSliderFromNumeric(numId, sliderId) {
+      const n = document.getElementById(numId);
+      const s = document.getElementById(sliderId);
+      if (!n || !s) return;
+      const min = Number(s.min);
+      const max = Number(s.max);
+      let val = Number(n.value);
+      if (Number.isNaN(val)) val = Number(s.value);
+      val = Math.max(min, Math.min(max, val));
+      n.value = String(val);
+      s.value = String(val);
+    }
+
+    function setSubjectFilter(subj) {
+      state.subject = subj;
+      ['all', 'kimyo', 'geometriya', 'chizmachilik'].forEach((s) => {
+        const btn = document.getElementById('tab-' + s);
+        btn.className = s === subj
+          ? 'subj-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-cyan-400 to-emerald-400 text-slate-950 transition whitespace-nowrap'
+          : 'subj-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition whitespace-nowrap';
+      });
+
+      if (subj !== 'all' && state.topic.subject !== subj) {
+        const first = TOPICS.find((tp) => tp.subject === subj);
+        if (first) selectTopic(first.id);
+      }
+      renderTopicList();
+    }
+
+    function renderTopicList() {
+      const q = (document.getElementById('topicSearchInput').value || '').trim().toLowerCase();
+      const list = TOPICS.filter((tp) => {
+        if (state.subject !== 'all' && tp.subject !== state.subject) return false;
+        if (!q) return true;
+        const title = (tp.title[state.lang] || tp.title.uz).toLowerCase();
+        return title.includes(q) || tp.code.toLowerCase().includes(q) || tp.grade.toLowerCase().includes(q);
+      });
+
+      document.getElementById('topicCountBadge').textContent = String(list.length);
+      const container = document.getElementById('topicList');
+      container.innerHTML = '';
+
+      list.forEach((tp) => {
+        const active = tp.id === state.topic.id;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.onclick = () => selectTopic(tp.id);
+        b.className = `w-full text-left p-2.5 rounded-xl border transition ${
+          active
+            ? 'bg-gradient-to-r from-cyan-500/20 to-emerald-500/15 border-cyan-400 text-white'
+            : 'bg-slate-950/75 border-slate-800 text-slate-300 hover:border-slate-700'
+        }`;
+        b.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+            <span class="text-cyan-300">${tp.code}</span>
+            <span class="text-slate-400">${tp.grade}</span>
+          </div>
+          <div class="text-xs font-bold leading-snug">${tp.title[state.lang] || tp.title.uz}</div>
+        `;
+        container.appendChild(b);
+      });
+    }
+
+    function selectTopic(id) {
+      const tp = TOPICS.find((item) => item.id === id);
+      if (!tp) return;
+      state.topic = tp;
+      state.tools = [...tp.tools];
+
+      if (tp.subject === 'kimyo') {
+        const tempVal = tp.temp || 30;
+        const concVal = tp.conc || 55;
+        document.getElementById('sliderTemp').value = tempVal;
+        document.getElementById('numTemp').value = tempVal;
+        document.getElementById('sliderConc').value = concVal;
+        document.getElementById('numConc').value = concVal;
+        document.getElementById('selectReagent').value = tp.reagent || 'acid_metal';
+      } else if (tp.subject === 'geometriya') {
+        const rVal = tp.r || 6;
+        const hVal = tp.h || 10;
+        document.getElementById('selectGeomShape').value = tp.shape || 'cylinder';
+        document.getElementById('sliderRadius').value = rVal;
+        document.getElementById('numRadius').value = rVal;
+        document.getElementById('sliderHeight').value = hVal;
+        document.getElementById('numHeight').value = hVal;
+      } else if (tp.subject === 'chizmachilik') {
+        const scVal = tp.scale || 1.0;
+        document.getElementById('selectDrawPart').value = tp.part || 'flange';
+        document.getElementById('sliderScale').value = scVal;
+        document.getElementById('numScale').value = scVal;
+        setProj('3d');
+      }
+
+      document.getElementById('panel-kimyo').classList.toggle('hidden', tp.subject !== 'kimyo');
+      document.getElementById('panel-geometriya').classList.toggle('hidden', tp.subject !== 'geometriya');
+      document.getElementById('panel-chizmachilik').classList.toggle('hidden', tp.subject !== 'chizmachilik');
+      document.getElementById('uiSubjectPill').textContent = tp.subject.toUpperCase();
+
+      populatePaintTargets();
+      updateHeaderTopic();
+      renderTopicList();
+      renderActiveChips();
+      onParamsChanged();
+    }
+
+    function updateHeaderTopic() {
+      const tp = state.topic;
+      document.getElementById('activeTopicBadge').textContent = tp.code;
+      document.getElementById('activeTopicMeta').textContent = `${tp.subject.toUpperCase()} • ${tp.grade.toUpperCase()}`;
+      document.getElementById('activeTopicTitle').textContent = tp.title[state.lang] || tp.title.uz;
+      document.getElementById('activeTopicDesc').textContent = tp.desc[state.lang] || tp.desc.uz;
+    }
+
+    function populatePaintTargets() {
+      const sel = document.getElementById('selectPaintTarget');
+      const opts = PART_OPTIONS_BY_SUBJECT[state.topic.subject] || PART_OPTIONS_BY_SUBJECT.kimyo;
+      sel.innerHTML = '';
+      opts.forEach((o) => {
+        const opt = document.createElement('option');
+        opt.value = o.key;
+        opt.textContent = o.label[state.lang] || o.label.uz;
+        sel.appendChild(opt);
+      });
+    }
+
+    function onColorPickerChange(hex) {
+      state.paintHex = hex;
+      document.querySelectorAll('.swatch-btn').forEach((b) => {
+        b.classList.remove('ring-2', 'ring-white', 'scale-110');
+      });
+    }
+
+    function selectPaintColor(hex, btnEl) {
+      state.paintHex = hex;
+      const picker = document.getElementById('customColorPicker');
+      if (picker) picker.value = hex;
+      document.querySelectorAll('.swatch-btn').forEach((b) => {
+        b.classList.remove('ring-2', 'ring-white', 'scale-110');
+      });
+      if (btnEl) btnEl.classList.add('ring-2', 'ring-white', 'scale-110');
+    }
+
+    function applySelectedColor() {
+      const targetKey = document.getElementById('selectPaintTarget').value;
+      if (!targetKey) return;
+      state.paintedMap[targetKey] = state.paintHex;
+      const targets = partMeshRegistry[targetKey] || [];
+      targets.forEach((m) => {
+        if (m && m.material && m.material.color) m.material.color.set(state.paintHex);
+      });
+      updatePaintedBadge();
+    }
+
+    function populateEquipmentSelect() {
+      const sel = document.getElementById('addToolSelect');
+      sel.innerHTML = `<option value="">${t().addToolPlaceholder}</option>`;
+      EQUIPMENT.forEach((eq) => {
+        const opt = document.createElement('option');
+        opt.value = eq.id;
+        opt.textContent = eq.name[state.lang] || eq.name.uz;
+        sel.appendChild(opt);
+      });
+    }
+
+    function addSelectedToolFromDropdown() {
+      const sel = document.getElementById('addToolSelect');
+      const id = sel.value;
+      if (!id) return;
+      if (!state.tools.includes(id)) {
+        state.tools.push(id);
+        renderActiveChips();
+        buildSceneForTopic();
+      }
+      sel.value = '';
+    }
+
+    function removeTool(id) {
+      state.tools = state.tools.filter((x) => x !== id);
+      renderActiveChips();
+      buildSceneForTopic();
+    }
+
+    function resetTopicTools() {
+      state.tools = [...state.topic.tools];
+      renderActiveChips();
+      buildSceneForTopic();
+    }
+
+    function renderActiveChips() {
+      const wrap = document.getElementById('activeToolChips');
+      wrap.innerHTML = '';
+      state.tools.forEach((id) => {
+        const eq = EQUIPMENT.find((item) => item.id === id);
+        if (!eq) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => removeTool(id);
+        btn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-[11px] font-semibold text-cyan-200 hover:text-rose-200 border border-slate-700 transition';
+        btn.innerHTML = `<span>${eq.name[state.lang] || eq.name.uz}</span><span>×</span>`;
+        wrap.appendChild(btn);
+      });
+    }
+
+    function syncCanvasHint() {
+      document.getElementById('canvasGestureHint').textContent = t().hintOrbit;
+    }
+
+    function resetMeshColors() {
+      state.paintedMap = {};
+      buildSceneForTopic();
+    }
+
+    function updatePaintedBadge() {
+      const count = Object.keys(state.paintedMap).length;
+      document.getElementById('paintedCountBadge').textContent = `${count} ${t().paintedSuffix}`;
+    }
+
+    function resetCamera() {
+      state.proj = '3d';
+      camState.targetTheta = 0.65;
+      camState.targetPhi = 1.05;
+      camState.targetRadius = 13.5;
+      updateProjButtons();
+    }
+
+    function toggleSpin() {
+      state.autoSpin = !state.autoSpin;
+      syncSpinBtn();
+    }
+
+    function syncSpinBtn() {
+      document.getElementById('btnAutoSpin').textContent = state.autoSpin ? t().spinOn : t().spinOff;
+    }
+
+    function setProj(p) {
+      state.proj = p;
+      updateProjButtons();
+    }
+
+    function openGithubModal() {
+      const modal = document.getElementById('githubModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGithubModal() {
+      const modal = document.getElementById('githubModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateProjButtons() {
+      ['3d', 'front', 'top', 'side'].forEach((k) => {
+        const b = document.getElementById('pbtn-' + k);
+        b.className = k === state.proj
+          ? 'py-1.5 px-2 rounded-xl text-xs font-extrabold bg-cyan-400 text-slate-950'
+          : 'py-1.5 px-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200';
+      });
+    }
+
+    function boostReaction() {
+      state.boost = 1.0;
+      onParamsChanged();
+    }
+
+    function onParamsChanged() {
+      const subj = state.topic.subject;
+      const formulaEl = document.getElementById('formulaText');
+      const statsEl = document.getElementById('liveStatsRow');
+      const noteEl = document.getElementById('liveNoteText');
+      const statusEl = document.getElementById('canvasStatusLine');
+
+      if (subj === 'kimyo') {
+        const temp = Number(document.getElementById('sliderTemp').value);
+        const conc = Number(document.getElementById('sliderConc').value);
+        const reagent = document.getElementById('selectReagent').value;
+
+        document.getElementById('valTemp').textContent = `${temp} °C`;
+        document.getElementById('valConc').textContent = `${conc}%`;
+
+        const rate = ((conc / 30) * (1 + temp / 60)).toFixed(2);
+        const eqMap = {
+          acid_metal: 'Zn + 2HCl → ZnCl₂ + H₂↑',
+          precipitate: 'CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄',
+          indicator: 'HIn ⇄ H⁺ + In⁻ (pH / Color)',
+          heat: 'AB + Q → A⁺ + B⁻ (ΔT)'
+        };
+        formulaEl.textContent = eqMap[reagent] || eqMap.acid_metal;
+        statsEl.innerHTML = `
+          <div class="p-2 rounded-lg bg-slate-900"><span class="text-slate-400 text-[10px] block">Rate</span><strong class="text-cyan-300">${rate}x</strong></div>
+          <div class="p-2 rounded-lg bg-slate-900"><span class="text-slate-400 text-[10px] block">T / C</span><strong class="text-amber-300">${temp}°C • ${conc}%</strong></div>
+        `;
+        noteEl.textContent = `${temp}°C, ${conc}% • ${state.tools.length} eq`;
+        statusEl.textContent = `${state.topic.code} • ${temp}°C • ${conc}%`;
+      } else if (subj === 'geometriya') {
+        const shape = document.getElementById('selectGeomShape').value;
+        const r = Number(document.getElementById('sliderRadius').value);
+        const h = Number(document.getElementById('sliderHeight').value);
+
+        document.getElementById('valRadius').textContent = `${r.toFixed(1)}`;
+        document.getElementById('valHeight').textContent = `${h.toFixed(1)}`;
+
+        let v = 0, s = 0;
+        if (shape === 'cone') {
+          v = (Math.PI * r * r * h) / 3;
+          s = Math.PI * r * (r + Math.hypot(r, h));
+          formulaEl.textContent = 'V = ⅓·π·r²·h | S = π·r·(r + l)';
+        } else if (shape === 'box') {
+          v = r * r * h;
+          s = 2 * (r * r + 2 * r * h);
+          formulaEl.textContent = 'V = a·b·h | S = 2(ab + ah + bh)';
+        } else if (shape === 'pyramid') {
+          v = (r * r * h) / 3;
+          s = r * r + 2 * r * Math.hypot(r * 0.5, h);
+          formulaEl.textContent = 'V = ⅓·S_base·h | S = S_base + S_lat';
+        } else if (shape === 'sphere') {
+          v = (4 / 3) * Math.PI * Math.pow(r, 3);
+          s = 4 * Math.PI * r * r;
+          formulaEl.textContent = 'V = 4/3·π·r³ | S = 4·π·r²';
+        } else {
+          v = Math.PI * r * r * h;
+          s = 2 * Math.PI * r * (r + h);
+          formulaEl.textContent = 'V = π·r²·h | S = 2π·r·(r + h)';
+        }
+
+        statsEl.innerHTML = `
+          <div class="p-2 rounded-lg bg-slate-900"><span class="text-slate-400 text-[10px] block">V</span><strong class="text-emerald-300">${v.toFixed(1)}</strong></div>
+          <div class="p-2 rounded-lg bg-slate-900"><span class="text-slate-400 text-[10px] block">S</span><strong class="text-sky-300">${s.toFixed(1)}</strong></div>
+        `;
+        noteEl.textContent = `r=${r.toFixed(1)}, h=${h.toFixed(1)} • V=${v.toFixed(1)}, S=${s.toFixed(1)}`;
+        statusEl.textContent = `${state.topic.code} • V = ${v.toFixed(1)}`;
+      } else {
+        const part = document.getElementById('selectDrawPart').value;
+        const scale = Number(document.getElementById('sliderScale').value);
+        document.getElementById('valScale').textContent = `${scale.toFixed(1)}x`;
+        formulaEl.textContent = `Scale ${scale.toFixed(1)}x • View: ${state.proj.toUpperCase()}`;
+        statsEl.innerHTML = `
+          <div class="p-2 rounded-lg bg-slate-900"><span class="text-slate-400 text-[10px] block">Part</span><strong class="text-amber-300">${part.toUpperCase()}</strong></div>
+          <div class="p-2 rounded-lg bg-slate-900"><span class="text-slate-400 text-[10px] block">View</span><strong class="text-emerald-300">${state.proj.toUpperCase()}</strong></div>
+        `;
+        noteEl.textContent = `${part} • ${scale.toFixed(1)}x • ${state.tools.length} tools`;
+        statusEl.textContent = `${state.topic.code} • ${scale.toFixed(1)}x`;
+      }
+
+      buildSceneForTopic();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      init3D();
+      setLanguage('uz');
+      selectTopic(TOPICS[0].id);
+    });
+  </script>
+</body>
+</html>
