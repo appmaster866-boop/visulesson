@@ -1,0 +1,86 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #0f172a;
+  color: #e2e8f0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  padding-top: max(8px, env(safe-area-inset-top));
+  background: #1e293b;
+}
+h1 { font-size: 18px; }
+h2 { font-size: 14px; margin: 14px 0 8px; color: #93c5fd; }
+
+button, select {
+  font: inherit;
+  font-size: 16px; /* iOS avtomatik kattalashtirmasligi uchun */
+  color: #e2e8f0;
+  background: #334155;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  padding: 7px 10px;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button.on { background: #2563eb; border-color: #60a5fa; }
+
+main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+#stage { position: relative; height: 50%; flex-shrink: 0; }
+#scene {
+  position: absolute;
+  inset: 0;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none; /* barmoq faqat kamerani boshqaradi */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+#views {
+  position: absolute;
+  left: 8px; right: 8px; bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+#views button { font-size: 14px; min-width: 40px; }
+#error { position: absolute; top: 40%; width: 100%; text-align: center; padding: 0 16px; }
+
+#panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  background: #1e293b;
+}
+label { display: block; margin-bottom: 10px; font-size: 14px; }
+label select, label input { display: block; width: 100%; margin-top: 4px; }
+input[type="color"] { height: 38px; border: 0; background: none; }
+input[type="range"] { height: 28px; }
+#info { font-size: 13px; color: #94a3b8; margin-bottom: 10px; line-height: 1.4; }
+#tools, .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.row { margin-top: 8px; }
+
+@media (min-width: 800px), (orientation: landscape) and (min-width: 600px) {
+  main { flex-direction: row; }
+  #stage { flex: 1; height: auto; }
+  #panel { flex: 0 0 300px; }
+}
